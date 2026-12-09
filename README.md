@@ -8,6 +8,9 @@ Every edit goes through BashCut's own commands. The kit never pre-renders pictur
 measure (`grade.py`: colour and LUT files) or fetch assets from official APIs (`fetch_audio.py`, `fetch_stock.py`,
 `fetch_font.py`). The `fetch_*.py` files run the copies in BashCut's Online Resources plugin (`bashcut.resources`,
 whose Online resources sheet uses the same scripts), so install it once: `bashcut plugins install bashcut.resources`.
+The wrappers run only a copy BashCut itself would run: the user's installed plugin, or a copy in a project's
+`.bashcut/plugins` that the user trusted in BashCut and that has not changed since (never one a project folder brings
+along untrusted).
 Sound is measured by BashCut itself (`audio measure`, `media sync`).
 
 ## Skills
