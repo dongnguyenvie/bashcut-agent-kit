@@ -36,17 +36,17 @@ Ask which folder only when it is not the current one.
 ## 3. Run it
 
 ```sh
-bashcut agent init [--claude] [--codex] [--copy] [--kit PATH] [DIR]
+bashcut agent init [--claude] [--codex] [--copy] [--check] [--kit PATH] [DIR]
 ```
 
-Neither `--claude` nor `--codex` means both. The command needs no running app, can be run again safely (it
+Neither `--claude` nor `--codex` means both. `DIR` is created when missing. The command needs no running app, can be run again safely (it
 replaces only its own marked block in `AGENTS.md` and merges into `.claude/settings.json`; the user's other
 content stays), and writes `.claude/settings.json`, `AGENTS.md` (and `CLAUDE.md` when absent), `.agents/skills/`,
-`.codex/config.toml`, `.bashcut/agent-kit.json`, plus `.mcp.json` with `--copy`. Report what it says, in one
+`.codex/config.toml`, `.bashcut/agent-kit.json`, plus `.mcp.json` and a copy of the kit in `.bashcut/agent-kit` with `--copy` (if the folder moves, run it again). Report what it says, in one
 line per file it changed. If it reports that BashCut or the kit is not installed, give the step 1 instructions.
 If it says the installed Codex ignores project config, show the `codex mcp add` line it prints.
 
-To see whether the folder's kit is behind the installed one later, run `bashcut agent init --check`.
+To see whether the folder's kit is behind the installed one later, run `bashcut agent init --check [DIR]`: it exits 1 on drift (a newer kit, missing skill links) or when the folder was never set up, and `bashcut agent init` again refreshes it.
 
 ## 4. Explain the trust prompts
 

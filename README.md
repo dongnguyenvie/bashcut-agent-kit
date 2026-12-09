@@ -56,12 +56,12 @@ the old Codex links.
 once the kit is installed, or run it yourself from a terminal; it needs the `bashcut` CLI but not the running app:
 
 ```sh
-bashcut agent init [--claude] [--codex] [--copy] [--kit PATH] [DIR]
+bashcut agent init [--claude] [--codex] [--copy] [--check] [--kit PATH] [DIR]
 ```
 
 It writes `.claude/settings.json`, `AGENTS.md`, `.agents/skills/`, `.codex/config.toml` and
 `.bashcut/agent-kit.json` (and `.mcp.json` with `--copy`, a portable folder), never overwrites your own content,
-and can be run again. Claude Code and Codex then ask you to trust the folder and its MCP server once.
+and can be run again; `--check` reports drift from the installed kit (exit 1). Claude Code and Codex then ask you to trust the folder and its MCP server once.
 
 **Globally, as an alternative.** **Inside BashCut** nothing is needed: BashCut ships the kit and loads it in its
 Claude and Codex tabs. Settings › Agents (or `bashcut agent setup claude|codex`) also sets up Claude Code and
