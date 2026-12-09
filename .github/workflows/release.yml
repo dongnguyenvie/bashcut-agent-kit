@@ -1,5 +1,8 @@
 name: Release kit
 # Push a tag v<version> matching .claude-plugin/plugin.json to publish the kit for in-app updates.
+# The tagged commit must already be on main and its version must be newer than every one in releases.json.
+# Packaging and signing run release.py and sign.swift from main, never from the tag, so the publisher key
+# (BASHCUT_SIGNING_KEY, also trusted for bashcut-plugins) only ever reaches reviewed code.
 on:
   push:
     tags: ["v*"]
@@ -18,6 +21,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Require the tagged commit on main
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          commit=$(git rev-parse "$GITHUB_SHA^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $commit, which is not on main; merge the version bump first, then tag it"
+            exit 1
+          fi
+          # Trusted tooling: release.py, sign.swift and releases.json from main, outside the tagged checkout.
+          git worktree add --detach "$RUNNER_TEMP/main" origin/main
+          # The tag must match plugin.json and be newer than every version in main's releases.json.
+          python3 -I "$RUNNER_TEMP/main/scripts/release.py" --source "$GITHUB_WORKSPACE" --tag "$GITHUB_REF_NAME" --preflight
       - name: Check the tagged kit
         run: |
           python3 scripts/check.py
@@ -29,13 +44,14 @@ jobs:
           BASHCUT_SIGNING_KEY: ${{ secrets.BASHCUT_SIGNING_KEY }}
           # Oldest BashCut whose commands this kit uses (repository variable; Settings › Secrets and variables › Actions).
           KIT_MIN_APP: ${{ vars.KIT_MIN_APP }}
+        # main's release.py and sign.swift package the tag's committed files and add them to main's releases.json.
+        working-directory: ${{ runner.temp }}/main
         run: |
           if [ -z "$BASHCUT_SIGNING_KEY" ]; then echo "::error::The BASHCUT_SIGNING_KEY secret is missing"; exit 1; fi
-          # The tag's files, but main's releases.json: it holds every earlier release.
-          git show origin/main:releases.json > releases.json
-          out=$(python3 scripts/release.py --tag "$GITHUB_REF_NAME" --register --min-app "${KIT_MIN_APP:-0.0.1}")
+          out=$(python3 -I scripts/release.py --source "$GITHUB_WORKSPACE" --tag "$GITHUB_REF_NAME" --register \
+            --min-app "${KIT_MIN_APP:-0.0.1}")
           echo "$out"
-          echo "archive=$(echo "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["archive"])')" >> "$GITHUB_OUTPUT"
+          echo "archive=$(echo "$out" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["archive"])')" >> "$GITHUB_OUTPUT"
           cp releases.json "$RUNNER_TEMP/releases.json"
       - name: Publish the release
         env:

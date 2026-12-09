@@ -154,9 +154,11 @@ git tag v0.0.2 && git push origin v0.0.2
 The catalog entry's `minAppVersion` (the oldest BashCut whose commands the kit uses; older apps are not offered it)
 comes from the repository variable `KIT_MIN_APP`, 0.0.1 when it is unset: `gh variable set KIT_MIN_APP --body 0.0.4`.
 
-`.github/workflows/release.yml` checks the skills, runs `scripts/release.py` to zip the committed kit files, signs
-the archive digest with the BashCut publisher key (repository secret `BASHCUT_SIGNING_KEY`, the same key as
-`bashcut-plugins`), attaches it to the GitHub Release and adds the version to `releases.json`. BashCut installs only
+`.github/workflows/release.yml` refuses a tag whose commit is not on `main` or whose version is not newer than every
+one in `releases.json`. It checks the skills, then runs `main`'s `scripts/release.py` (`--source` the tagged checkout)
+to zip the committed kit files and `main`'s `scripts/sign.swift` to sign the archive digest with the BashCut
+publisher key (repository secret `BASHCUT_SIGNING_KEY`, the same key as `bashcut-plugins`), so the key never runs
+tag-supplied code. It attaches the archive to the GitHub Release and adds the version to `releases.json`. BashCut installs only
 archives whose SHA-256 and first-party signature match. `python3 scripts/release.py` builds the archive locally
 without signing.
 
