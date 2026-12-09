@@ -34,6 +34,7 @@ Sound is measured by BashCut itself (`audio measure`, `media sync`).
 | `library` | Making a missing preset, effect, transition, look, sticker or sound; harvesting what to keep after an edit; fixing and pruning library items |
 | `self-learn` | Lessons (as cases with a check), preferences, facts and project skills in BashCut's knowledge; the user's corrections from the run log; folding repeats by occurrence; proposed kit changes |
 | `setup` | Installing the recommended plugins (at once while BashCut trusts plugins automatically, the default; otherwise with one approval in the app), then checking they work. Only runs when the user types `/bc:setup` (Codex: `$bc-setup`) |
+| `init` | Setting up the current folder for BashCut agents with `bashcut agent init` (Claude Code, Codex or both; reference or copy), explaining the trust prompts, install steps when the CLI is missing. Only runs when the user types `/bc:init` (Codex: `$bc-init`) |
 
 Claude Code and Codex both show the skills under the plugin name: `bc:audio-mix`, `bc:edit-workflow`, …
 Topic recipes (`bashcut.vlog:plan`, `:travel`, `:hook-script`, `:publish`, …) are not in this kit: they ship with
@@ -51,9 +52,21 @@ the old Codex links.
 
 ## Install
 
-**Inside BashCut** nothing is needed: BashCut ships the kit and loads it in its Claude and Codex tabs.
-Settings › Agents (or `bashcut agent setup claude|codex`) also sets up Claude Code and Codex outside
-BashCut from that copy, including configuration folders moved with `CLAUDE_CONFIG_DIR` or `CODEX_HOME`.
+**This folder only** (per-folder setup, no global change): in Claude Code or Codex, type `/bc:init` (Codex: `$bc-init`)
+once the kit is installed, or run it yourself from a terminal; it needs the `bashcut` CLI but not the running app:
+
+```sh
+bashcut agent init [--claude] [--codex] [--copy] [--kit PATH] [DIR]
+```
+
+It writes `.claude/settings.json`, `AGENTS.md`, `.agents/skills/`, `.codex/config.toml` and
+`.bashcut/agent-kit.json` (and `.mcp.json` with `--copy`, a portable folder), never overwrites your own content,
+and can be run again. Claude Code and Codex then ask you to trust the folder and its MCP server once.
+
+**Globally, as an alternative.** **Inside BashCut** nothing is needed: BashCut ships the kit and loads it in its
+Claude and Codex tabs. Settings › Agents (or `bashcut agent setup claude|codex`) also sets up Claude Code and
+Codex outside BashCut from that copy, including configuration folders moved with `CLAUDE_CONFIG_DIR` or
+`CODEX_HOME`. Or install the kit by hand:
 
 **Claude Code**
 
