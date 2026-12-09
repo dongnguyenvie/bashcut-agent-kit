@@ -62,6 +62,17 @@ in the Media panel: before placing, read `selects list` again and follow their c
 rejection; ask instead. Keep and reject with a reason (`{"id":"S1","status":"kept","reason":"hook and payoff"}`);
 mark the lines the edit cannot lose with `mustKeep`.
 
+## Removing heard words (fillers, false starts, repeats)
+
+To take words out of a cut that is already placed, do not chain `timeline cut-range` calls. Read
+`transcript words --heard --media M3` (the words as they play now), pick the ones to remove, then dry-run
+`transcript cut --words 3,5,7-9 --media M3 --dry-run --base-rev N`. Check `ranges` (neighbours with a short pause
+merge, `--merge-gap`, default half a second; each range is padded by `--pad`, default 2 frames, never into a kept
+word) and that `cutsInsideWord` is empty, then apply the same command without `--dry-run` and with the same
+`--base-rev`: one undo step, linked sound cut with its picture. Indices are valid only at the revision they were
+read at; ids (`--ids M3:12`, `media:word`) survive edits and remove every place that word is heard. It only deletes
+words; to keep a different take, choose it as a select first.
+
 ## Blind second pass (long → short, or many candidates)
 
 Propose about 2× the clips you need (T06 §3): 30–45 % of AI picks are duds (hotclip, T06 §3). Then judge them
