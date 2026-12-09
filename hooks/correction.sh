@@ -9,7 +9,7 @@ input=$(cat)
 quote=$(printf '%s' "$input" | perl "$dir/correction.pl" 2>/dev/null)
 [ -n "$quote" ] || exit 0
 cli=$(find_cli) || exit 0
-"$cli" run append correction --text "$quote" >/dev/null 2>&1 || exit 0
+"$cli" run append correction "--text=$quote" >/dev/null 2>&1 || exit 0
 session=$(json_word session_id "$input")
 if [ -n "$session" ] && file=$(state_file "$session.corrections"); then
   printf '%s\n' "$quote" >>"$file"
