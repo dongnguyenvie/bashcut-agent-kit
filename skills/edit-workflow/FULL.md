@@ -8,7 +8,11 @@ path runs every stage below with its stage skill and a fresh critic sub-agent at
 - **create**: footage and a goal. Compare 2–3 story options before choosing; show them at G2.
 - **directed**: the user said what to make. One option; say where the footage cannot support it.
 - **revision**: changes to an existing edit, **in place** on the same project. Built by `plan apply`: change
-  `plan.cut` and apply again. Otherwise re-enter at the stage that owns the change, label each edit
+  `plan.cut`, run `plan apply --dry-run` and read its `handEdits` before applying again. Applying keeps what the
+  user changed by hand on built items (level, fades, crop, keyframes, a title's text, ripple cuts, …) unless the
+  list changed that field too; `handEdits` lists each kept and each overwritten one. An overwritten hand edit the
+  user wants kept goes into `plan.cut` first (that makes it the list's value); a null picture field clears one.
+  Otherwise re-enter at the stage that owns the change, label each edit
   (`--label "v2: shorter hook"`), mark untouched sections `frozen: true`, export `draft-v2` next to `draft-v1`.
   `variants create` only for a real A/B test that changes one thing. The latest feedback wins.
 
