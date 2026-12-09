@@ -28,9 +28,15 @@ for name in sorted(os.listdir(SKILLS)):
         problems.append(f"{name}: no description")
     elif len(desc) > 1024:
         problems.append(f"{name}: description is {len(desc)} characters (max 1024)")
-    for ref in re.findall(r"<skill_dir>/([\w.-]+)", text):
-        if not os.path.exists(os.path.join(SKILLS, name, ref)):
-            problems.append(f"{name}: <skill_dir>/{ref} does not exist")
+    # References in every markdown file of the skill, including another skill's file through `<skill_dir>/../`.
+    for doc in sorted(f for f in os.listdir(os.path.join(SKILLS, name)) if f.endswith(".md")):
+        body = text if doc == "SKILL.md" else open(os.path.join(SKILLS, name, doc), encoding="utf-8").read()
+        for ref in re.findall(r"<skill_dir>/([\w./-]*[\w-])", body):
+            target = os.path.normpath(os.path.join(SKILLS, name, ref))
+            if ref.rstrip("/") == ".." or not target.startswith(SKILLS + os.sep):
+                continue  # the skills folder itself, as in `cd <skill_dir>/..`
+            if not os.path.isfile(target):
+                problems.append(f"{name}/{doc}: <skill_dir>/{ref} does not exist")
     # A user-only skill (/bc:<name>) must be user-only in Claude Code and in Codex alike.
     user_only = meta.get("disable-model-invocation", "").strip() == "true"
     policy = os.path.join(SKILLS, name, "agents", "openai.yaml")

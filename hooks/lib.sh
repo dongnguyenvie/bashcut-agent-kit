@@ -1,6 +1,6 @@
 # Shared by the kit's hooks (sourced, POSIX sh). Every hook must exit 0 silently when anything is missing.
 
-# The CLI of the running app first (it must match the app it talks to), then $BASHCUT_CLI, then PATH.
+# $BASHCUT_CLI when set, then the CLI of the running app (it must match the app it talks to), then PATH.
 find_cli() {
   running=$(ps -axo comm= 2>/dev/null | grep '/BashCut.app/Contents/MacOS/BashCutApp$' | head -n 1 | sed 's|/BashCutApp$|/bashcut|')
   for candidate in "$BASHCUT_CLI" "$running" "$(command -v bashcut 2>/dev/null)"; do

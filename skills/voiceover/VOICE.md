@@ -4,7 +4,7 @@ You produce the voiceover of a BashCut edit so the editor never reads the voiceo
 Use the `bashcut` CLI; the app, socket and token are the editor's. The editor gives the skills folder `K`, the
 project, the line IDs in `plan.cut.voiceover` (or the script to write there), the voice or provider when chosen, and
 limits (seconds, similarity) and the target length. Read the lines once with `bashcut project data plan | jq -c
-'.cut.voiceover'` (never `project get` or `project get-data`); every edit takes `--base-rev last`.
+'.cut.voiceover'` (never `project get`, which returns the whole project); every edit takes `--base-rev last`.
 
 1. Read only these sections of `bc:voiceover`: `sed -n '/^## Provider/,/^## 1\./p;/^## 2\./,/^## 5\./p'
    K/voiceover/SKILL.md`.

@@ -32,6 +32,18 @@ class ChecksTests(unittest.TestCase):
         self.assertIn('Unknown command', checks.validate('`bashcut media missing`', self.commands)[0])
         self.assertIn('--missing', checks.validate('`bashcut voice speak hello [--missing=3]`', self.commands)[0])
 
+    def test_bare_commands_in_inline_code(self):
+        # The skills mostly name commands without the `bashcut` prefix; those are checked too.
+        self.assertEqual(checks.validate('read `media list` then `voice speak hi --takes 2`', self.commands), [])
+        self.assertIn('Unknown command: media gone', checks.validate('use `media gone`', self.commands)[0])
+        self.assertIn('--missing', checks.validate('`voice speak hi --missing`', self.commands)[0])
+        # A span wrapped onto the next line, and words that are not a command group, are read correctly.
+        self.assertIn('--bad', checks.validate('`voice speak hi\n--bad` and `media list`', self.commands)[0])
+        self.assertEqual(checks.validate('`plan.cut` `review notes` `media/audio`', self.commands), [])
+        # A fenced block's backticks do not shift the pairing of inline spans after it.
+        text = '```sh\nbashcut media list   # `x`\n```\n`media gone`'
+        self.assertIn('media gone', checks.validate(text, self.commands)[0])
+
     def test_empty_catalog_is_an_error(self):
         with self.assertRaises(ValueError):
             checks.catalog('not the generated reference')
@@ -52,6 +64,24 @@ class ChecksTests(unittest.TestCase):
         self.assertGreater(versions.version('0.0.10'), versions.version('0.0.9'))
         with self.assertRaises(ValueError):
             versions.version('latest')
+
+
+class SkillReferenceTests(unittest.TestCase):
+    def test_reference_into_another_skill_is_checked(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for part in ('scripts', 'skills', 'agents'):
+                shutil.copytree(repo / part, root / part)
+            shutil.copyfile(repo / 'README.md', root / 'README.md')
+            command = [sys.executable, str(root / 'scripts/check.py')]
+            self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            skill = root / 'skills/edit-workflow/SKILL.md'
+            skill.write_text(skill.read_text().replace('<skill_dir>/../audio-mix/fetch_audio.py',
+                                                       '<skill_dir>/../audio-mix/missing.py'))
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('../audio-mix/missing.py does not exist', result.stdout + result.stderr)
 
 
 class VersionGateTests(unittest.TestCase):

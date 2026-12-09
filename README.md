@@ -93,7 +93,9 @@ agents/*.md                       Claude Code sub-agents bc:surveyor, bc:critic,
                                   generated from the briefs
 scripts/bashcut-mcp.sh            finds and starts bashcut-mcp
 scripts/install-codex.sh          Codex setup
-skills/*/*.py                     asset and measurement scripts run with `uv run` (stdlib only, keys from the environment)
+skills/*/*.py                     scripts run with `uv run` (keys from the environment): grade.py measures colour and
+                                  LUTs; fetch_*.py run the Online Resources plugin's copies (their PEP 723 headers list
+                                  the packages uv installs)
 scripts/check.py                  checks every skill's frontmatter, size and referenced files, agents/ in sync, and
                                   that this README's Skills table lists every skill
 scripts/sync_agents.py            writes agents/*.md from the briefs
@@ -109,14 +111,24 @@ scripts/sync_agents.py            writes agents/*.md from the briefs
 
 ## Verification
 
-CI runs skill checks, checker unit tests and explicit CLI example validation against the generated BashCut
-command reference in `reference/commands.md`. Its source commit and sha256 are recorded in `reference/source.json` (CI fails when they do not match); it is
-vended here because the app repository is private and the public kit's CI cannot check it out. Refresh both
-files when adopting app command changes. In a sibling checkout, validate directly against the app with:
+The checks run by hand: `.github/workflows/ci.yml` starts only from the Actions tab (Actions minutes are limited),
+and the release workflow runs them on every tag. Run them before opening a pull request:
 
 ```sh
-python3 scripts/check_commands.py --reference ../bash-cut/docs/reference/commands.md
+python3 scripts/check.py
 python3 -m unittest discover -s tests
+python3 scripts/check_commands.py --reference reference/commands.md
+python3 scripts/check_version.py --base origin/main
+```
+
+`check_commands.py` validates the CLI commands the skills name, both `bashcut …` examples and bare inline code such
+as `media digest --media ID`, against `reference/commands.md`, a copy of BashCut's generated command reference. Its
+source commit and sha256 are recorded in `reference/source.json`, and the check fails when they do not match. The copy
+keeps the kit's checks working offline and pinned to the commands it was written for. Refresh both files when you
+adopt app command changes, or validate against a BashCut checkout next to this one:
+
+```sh
+python3 scripts/check_commands.py --reference ../BashCut/docs/reference/commands.md
 ```
 
 `tests/test_e2e_bashcut.py` checks the skills' claims against a live BashCut on synthetic media with known answers
@@ -125,8 +137,8 @@ a temporary folder and reopens yours afterwards; it skips when BashCut is not ru
 unsaved changes, and per test when the CLI lacks a command or no ready plugin provides the capability it needs.
 `BASHCUT_CLI` points it at a specific `bashcut` binary.
 
-Pull requests that change `skills/` must increase `.claude-plugin/plugin.json`'s semantic version.
-The version check compares against the PR base; it never rewrites a contributor's branch.
+Pull requests that change `skills/` must increase `.claude-plugin/plugin.json`'s semantic version: run
+`check_version.py --base <the PR base>` (it is not run automatically). It never rewrites a contributor's branch.
 Claude Code caches an installed plugin per version, so an unchanged version keeps serving the old skills even
 after BashCut refreshes its copy. Codex links the skill folders and sees changes at once.
 

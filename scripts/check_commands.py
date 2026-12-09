@@ -17,21 +17,28 @@ def catalog(text):
     return commands
 
 
-def examples(text):
+def examples(text, groups=()):
+    """Fenced shell lines and inline code that start with `bashcut `, and, when the catalog's command groups are
+    given, bare inline code such as `media digest --media ID` whose first word is a group and second a word: the
+    skills mostly name commands without the `bashcut` prefix. Ordinary prose is never treated as a command."""
     text = text.replace("\\\n", " ")
-    # Fenced shell examples plus inline code; do not treat ordinary prose as shell commands.
     for block in re.findall(r"```(?:sh|bash|shell)\n(.*?)```", text, re.S):
         for line in block.splitlines():
             if line.strip().startswith("bashcut "):
                 yield line.strip()
-    for inline in re.findall(r"(?<!`)`([^`\n]+)`(?!`)", text):
+    # Inline code may wrap onto the next line of its paragraph; fenced blocks are taken out first so their
+    # backticks cannot shift the pairing.
+    prose = re.sub(r"```.*?```", "", text, flags=re.S)
+    for inline in (" ".join(span.split()) for span in re.findall(r"`([^`]+)`", prose)):
         if inline.startswith("bashcut "):
             yield inline
+        elif re.match(r"[a-z]+ [a-z][a-z-]*(\s|$)", inline) and inline.split()[0] in groups:
+            yield "bashcut " + inline
 
 
 def validate(text, commands):
     problems = []
-    for example in examples(text):
+    for example in examples(text, {group for group, _ in commands}):
         tokens = re.findall(r'''"(?:\\.|[^"\\])*"|'[^']*'|[^\s]+''', example)
         if len(tokens) < 3:
             if tokens[1:] != ["help"]:
@@ -78,7 +85,7 @@ def main():
     count = 0
     for path in sorted(args.skills.rglob("*.md")):
         text = path.read_text()
-        count += len(list(examples(text)))
+        count += len(list(examples(text, {group for group, _ in commands})))
         errors.extend(f"{path}: {error}" for error in validate(text, commands))
     if errors:
         raise SystemExit("\n".join(errors))
