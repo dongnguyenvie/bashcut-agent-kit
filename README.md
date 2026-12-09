@@ -84,7 +84,7 @@ hooks/hooks.json                  Claude Code hooks (Codex has none): each bc:* 
                                   (record-skill.sh); a user message that reads like a correction is logged as a
                                   lesson candidate with one line of context (correction.sh, regexes only, silent
                                   otherwise); a manual /compact with such corrections is held once (precompact.sh)
-                                  and the quotes come back after any compaction (after-compact.sh)
+                                  and the quotes come back after any compaction (after-compact.sh) and are dropped at session end (session-end.sh)
 skills/*/SKILL.md                 the skills (Agent Skills format, shared by Claude Code and Codex)
 skills/*/REFERENCE.md             detail a skill reads on demand (kept out of SKILL.md's 250-line limit)
 skills/*/SURVEYOR.md, CRITIC.md,  sub-agent briefs (Codex gives them to its own sub-agent)

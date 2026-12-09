@@ -48,7 +48,7 @@ class HookTests(unittest.TestCase):
             self.assertEqual(out.count('\n'), 1, text)
         calls = self.calls_made()
         self.assertEqual(len(calls), 6)
-        self.assertEqual(calls[0], 'run|append|correction|--text|Không, dùng nhạc lofi chứ không phải nhạc EDM|')
+        self.assertEqual(calls[0], 'run|append|correction|--text=Không, dùng nhạc lofi chứ không phải nhạc EDM|')
 
     def test_other_messages_cost_nothing(self):
         for text in ['Dựng vlog Đà Lạt 60 giây', 'Không khí ở đây thế nào?', 'Thêm nhạc nền nhẹ nhàng',
@@ -60,7 +60,7 @@ class HookTests(unittest.TestCase):
 
     def test_long_quote_is_cut_and_one_line(self):
         self.prompt('Không, ' + 'rất dài\n' * 60)
-        text = self.calls_made()[0].split('|')[4]
+        text = self.calls_made()[0].split('|')[3].split('=', 1)[1]
         self.assertLessEqual(len(text), 161)
         self.assertTrue(text.endswith('…'))
 
@@ -89,6 +89,23 @@ class HookTests(unittest.TestCase):
         self.prompt('Không, dùng bản thứ hai', session='abc')
         self.assertEqual(self.hook('precompact.sh', {'session_id': 'abc', 'trigger': 'auto'})[0], 0)
         self.assertEqual(self.hook('precompact.sh', {'session_id': 'other', 'trigger': 'manual'})[0], 0)
+
+    def test_correction_starting_with_a_dash_is_one_argument(self):
+        self.prompt('-no, keep the first take --text x', session='abc')
+        self.assertEqual(self.calls_made(), [])  # not a correction cue; use one that is
+        self.prompt('No, --keep the first take', session='abc')
+        self.assertEqual(self.calls_made(), ['run|append|correction|--text=No, --keep the first take|'])
+
+    def test_session_end_removes_the_quotes(self):
+        self.prompt('Không, dùng bản thứ hai', session='abc')
+        self.hook('precompact.sh', {'session_id': 'abc', 'trigger': 'manual'})
+        self.prompt('Không, dùng bản thứ hai', session='keep')
+        state = self.folder / 'state'
+        self.assertTrue((state / 'abc.corrections').exists() and (state / 'abc.corrections.held').exists())
+        self.assertEqual(self.hook('session-end.sh', {'session_id': 'abc', 'reason': 'other'}), (0, '', ''))
+        self.assertFalse((state / 'abc.corrections').exists() or (state / 'abc.corrections.held').exists())
+        self.assertTrue((state / 'keep.corrections').exists())
+        self.assertEqual(self.hook('session-end.sh', {'hook_event_name': 'SessionEnd'})[0], 0)
 
     def test_after_compact_silent_without_a_project(self):
         self.fail_cli(True)
